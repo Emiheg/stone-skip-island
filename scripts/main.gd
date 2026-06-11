@@ -6,7 +6,7 @@ const DEFAULT_MAX_BOUNCES := 1000
 const PANEL_WIDTH := 310.0
 const ANIMATION_POINTS_PER_SECOND := 180.0
 
-var throw_power := 800.0
+var throw_power := 8.0
 var weight := 2.0
 var start_height := 6.0
 var launch_angle_deg := 7.0
@@ -69,7 +69,7 @@ func _build_ui() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	layout.add_child(title)
 
-	_add_slider(layout, "Throw Power", "throw_power", 120.0, 2400.0, throw_power, 10.0)
+	_add_slider(layout, "Throw Power", "throw_power", 1.0, 100.0, throw_power, 1.0)
 	_add_slider(layout, "Weight", "weight", 0.5, 8.0, weight, 0.1)
 	_add_slider(layout, "Start Height", "start_height", 0.0, 40.0, start_height, 0.5)
 	_add_slider(layout, "Launch Angle", "launch_angle_deg", -45.0, 24.0, launch_angle_deg, 0.5)
@@ -122,7 +122,10 @@ func _add_slider(parent: VBoxContainer, label_text: String, property_name: Strin
 		"step": step,
 	}
 	slider.value_changed.connect(func(new_value: float) -> void:
-		set(property_name, int(new_value) if property_name == "max_bounces" else new_value)
+		if property_name == "max_bounces":
+			set(property_name, int(new_value))
+		else:
+			set(property_name, new_value)
 		label.text = "%s: %s" % [label_text, _format_slider_value(new_value, step)]
 		_run_simulation()
 	)
@@ -149,7 +152,7 @@ func _run_simulation(play_animation := false) -> void:
 	queue_redraw()
 
 func _reset_defaults() -> void:
-	throw_power = 800.0
+	throw_power = 8.0
 	weight = 2.0
 	start_height = 6.0
 	launch_angle_deg = 7.0
@@ -216,9 +219,10 @@ func _draw_environment() -> void:
 
 func _draw_horizon() -> void:
 	_update_projection()
-	var horizon_x := _to_screen(Vector2(HORIZON_DISTANCE, 0.0)).x
 	var viewport_size := get_viewport_rect().size
-	draw_line(Vector2(horizon_x, 0.0), Vector2(horizon_x, viewport_size.y), Color(0.95, 0.78, 0.32, 0.65), 2.0)
+	var horizon_screen := _to_screen(Vector2(HORIZON_DISTANCE, 0.0))
+	# Horizon is horizontal across the simulation area in vertical mapping
+	draw_line(Vector2(PANEL_WIDTH, horizon_screen.y), Vector2(viewport_size.x, horizon_screen.y), Color(0.95, 0.78, 0.32, 0.65), 2.0)
 
 func _draw_path() -> void:
 	if result.is_empty():
@@ -248,7 +252,7 @@ func _draw_events() -> void:
 			continue
 
 		var screen_position := _to_screen(event["position"])
-		var radius: float = clampf(event["ripple_strength"] * 1.6, 4.0, 24.0)
+		var radius: float = clampf(event["ripple_strength"] * 1.6, 4.0, 40.0)
 		var event_color := Color(0.42, 0.8, 1.0, 0.55)
 		if event["type"] == "plump":
 			event_color = Color(0.98, 0.37, 0.32, 0.75)
@@ -350,11 +354,14 @@ func _update_projection() -> void:
 		max_x = maxf(max_x, event["position"].x)
 		max_abs_y = maxf(max_abs_y, absf(event["position"].y))
 
-	scale_factor = minf(draw_size.x / max_x, draw_size.y / (max_abs_y * 2.0))
-	origin = Vector2(PANEL_WIDTH + 24.0, viewport_size.y * 0.5)
+	# For vertical view, map forward distance (x) to vertical screen space
+	scale_factor = minf(draw_size.y / max_x, draw_size.x / (max_abs_y * 2.0))
+	# place origin at bottom-center of the simulation area
+	origin = Vector2(PANEL_WIDTH + 24.0 + draw_size.x * 0.5, viewport_size.y - 24.0)
 
 func _to_screen(sim_position: Vector2) -> Vector2:
-	return origin + Vector2(sim_position.x, -sim_position.y) * scale_factor
+	# Vertical mapping: forward distance (x) -> vertical, height (y) -> horizontal
+	return origin + Vector2(sim_position.y, -sim_position.x) * scale_factor
 
 func _get_visible_path_index() -> int:
 	if result.is_empty():
