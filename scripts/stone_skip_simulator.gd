@@ -151,7 +151,6 @@ static func _append_flight_samples(path: Array[Vector2], start_position: Vector2
 		var dir := Vector2(cos(angle), sin(angle))
 		end_position += dir * end_speed * current_step
 		end_speed *= 1.0 - clampf(air_brake_rate * elapsed_time / 5, 0.0, 0.72)
-		print("elapsed_time: ", elapsed_time, " end_speed: ", end_speed, " air_brake_rate: ", air_brake_rate)
 	# update components to preserve existing return shape
 		end_forward_speed = end_speed * cos(angle)
 		end_side_speed = end_speed * sin(angle)

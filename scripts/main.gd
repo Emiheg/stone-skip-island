@@ -8,11 +8,11 @@ const ANIMATION_POINTS_PER_SECOND := 180.0
 
 var throw_power := 8.0
 var weight := 2.0
-var start_height := 6.0
-var launch_angle_deg := 7.0
-var front_tilt_deg := 5.0
+var start_height := 3.0
+var launch_angle_deg := 3.0
+var front_tilt_deg := -1.0
 var side_tilt_deg := 0.0
-var spin := 0.7
+var spin := 5.0
 var max_bounces := DEFAULT_MAX_BOUNCES
 
 var result := {}
@@ -70,12 +70,12 @@ func _build_ui() -> void:
 	layout.add_child(title)
 
 	_add_slider(layout, "Throw Power", "throw_power", 1.0, 100.0, throw_power, 1.0)
-	_add_slider(layout, "Weight", "weight", 0.5, 8.0, weight, 0.1)
-	_add_slider(layout, "Start Height", "start_height", 0.0, 40.0, start_height, 0.5)
-	_add_slider(layout, "Launch Angle", "launch_angle_deg", -45.0, 24.0, launch_angle_deg, 0.5)
+	_add_slider(layout, "Weight", "weight", 0.25, 10.0, weight, 0.1)
+	_add_slider(layout, "Start Height", "start_height", 0.0, 40.0, start_height, 0.125)
+	_add_slider(layout, "Launch Angle", "launch_angle_deg", -30.0, 25.0, launch_angle_deg, 0.5)
 	_add_slider(layout, "Front Tilt", "front_tilt_deg", -20.0, 28.0, front_tilt_deg, 0.5)
 	_add_slider(layout, "Side Tilt", "side_tilt_deg", -30.0, 30.0, side_tilt_deg, 0.5)
-	_add_slider(layout, "Spin", "spin", 0.0, 20.0, spin, 0.05)
+	_add_slider(layout, "Spin", "spin", 0.0, 40.0, spin, 0.05)
 	_add_slider(layout, "Max Bounces", "max_bounces", 10.0, 3000.0, max_bounces, 10.0)
 
 	var button_row := HBoxContainer.new()
