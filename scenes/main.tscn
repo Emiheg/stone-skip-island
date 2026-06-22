@@ -1,6 +1,86 @@
-[gd_scene load_steps=2 format=3 uid="uid://d1t58n1fgrhxs"]
+[gd_scene format=3 uid="uid://d1t58n1fgrhxs"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_0exyx"]
+[ext_resource type="Script" uid="uid://cjofsfwmh26bw" path="res://scripts/main.gd" id="1_0exyx"]
+[ext_resource type="Script" uid="uid://qrmc24w3y6m8" path="res://scripts/horizon_sky_drawer.gd" id="2_horizon"]
+[ext_resource type="Script" uid="uid://c2ss1vsbw67ad" path="res://scripts/sky_manager.gd" id="3_sky"]
 
-[node name="Main" type="Node2D"]
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+size = Vector2(2160, 420)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ocean"]
+albedo_color = Color(0.04, 0.32, 0.42, 1)
+metallic = 0.08
+roughness = 0.12
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_horizon"]
+size = Vector2(4, 420)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_horizon"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.95, 0.78, 0.32, 0.65)
+
+[sub_resource type="TorusMesh" id="TorusMesh_release"]
+inner_radius = 1.6
+outer_radius = 2.2
+rings = 16
+ring_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_release"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.42, 0.83, 1, 0.55)
+
+[node name="Main" type="Node3D" unique_id=1829190973]
 script = ExtResource("1_0exyx")
+
+[node name="GameView" type="CanvasLayer" parent="." unique_id=1927195803]
+
+[node name="ViewContainer" type="SubViewportContainer" parent="GameView" unique_id=927679998]
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="GameView/ViewContainer" unique_id=737754970]
+handle_input_locally = false
+size = Vector2i(2, 2)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="GameView/ViewContainer/SubViewport" unique_id=412940278]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="GameView/ViewContainer/SubViewport/World" unique_id=2093847561]
+
+[node name="SkyManager" type="Node" parent="GameView/ViewContainer/SubViewport/World" unique_id=2093847562]
+script = ExtResource("3_sky")
+
+[node name="HorizonSkyDrawer" type="Node3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=2093847563]
+script = ExtResource("2_horizon")
+
+[node name="Ocean" type="MeshInstance3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1283746102]
+transform = Transform3D(0.42296994, 0, 0, 0, 1, 0, 0, 0, 9.5843935, 450, 0, 0)
+mesh = SubResource("PlaneMesh_ocean")
+surface_material_override/0 = SubResource("StandardMaterial3D_ocean")
+
+[node name="Horizon" type="MeshInstance3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1982736451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 900, 0.5, 0)
+mesh = SubResource("PlaneMesh_horizon")
+surface_material_override/0 = SubResource("StandardMaterial3D_horizon")
+
+[node name="ThrowOrigin" type="Node3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1548293011]
+
+[node name="ReleaseMarker" type="MeshInstance3D" parent="GameView/ViewContainer/SubViewport/World/ThrowOrigin" unique_id=1672839402]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 0.05, 0)
+mesh = SubResource("TorusMesh_release")
+surface_material_override/0 = SubResource("StandardMaterial3D_release")
+
+[node name="Camera3D" type="Camera3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=2007641133]
+transform = Transform3D(-4.371139e-08, 0.21473533, -0.9766723, 0, 0.9766723, 0.21473533, 1, 9.38638e-09, -4.2691703e-08, -29.287167, 33.4124, 2.1438434)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=806092688]
+transform = Transform3D(0.743145, -0.592569, 0.309017, 0, 0.461749, 0.887011, -0.669131, -0.659348, 0.343154, 0, 0, 0)
+light_energy = 1.2
+
+[node name="PathMesh" type="MeshInstance3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1737894628]
+
+[node name="EventContainer" type="Node3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1231210076]
+
+[node name="StoneContainer" type="Node3D" parent="GameView/ViewContainer/SubViewport/World" unique_id=1700725949]

@@ -24,21 +24,21 @@ static func simulate(params: Dictionary) -> Dictionary:
 	var side_tilt := deg_to_rad(current_side_tilt_deg)
 	var weight_factor := clampf(weight, 0.35, 10.0)
 
-	var position := Vector2.ZERO
+	var position := Vector3(0.0, maxf(0.0, start_height), 0.0)
 	var forward_speed := maxf(0.1, speed * cos(launch_angle))
 	var side_speed := speed * sin(side_tilt) * 0.22
 	var vertical_speed := speed * sin(launch_angle)
 	var stability := clampf(0.55 + spin * 0.25 + cos(front_tilt) * 0.2, 0.05, 1.4)
 
-	var path: Array[Vector2] = [position]
+	var path: Array[Vector3] = [position]
 	var events: Array[Dictionary] = []
 	var final_reason := "max_bounces"
 	var plump_reason := ""
 	var reached_horizon := false
-	var height := maxf(0.0, start_height)
 
 	for bounce_index in range(max_bounces):
-		var flight_time := _time_to_water(height, vertical_speed)
+		var flight_start_height := position.y
+		var flight_time := _time_to_water(flight_start_height, vertical_speed)
 		if flight_time <= 0.0:
 			final_reason = "invalid_flight"
 			break
@@ -48,7 +48,7 @@ static func simulate(params: Dictionary) -> Dictionary:
 		current_side_tilt_deg = _increase_side_tilt_in_air(current_side_tilt_deg, flight_time, weight_factor)
 		side_tilt = deg_to_rad(current_side_tilt_deg)
 		var air_brake_rate := _get_air_brake_rate(weight_factor)
-		var flight_result := _append_flight_samples(path, start_position, forward_speed, side_speed, side_tilt_before_flight, current_side_tilt_deg, flight_time, air_brake_rate)
+		var flight_result := _append_flight_samples(path, start_position, vertical_speed, forward_speed, side_speed, side_tilt_before_flight, current_side_tilt_deg, flight_time, air_brake_rate)
 		position = flight_result["position"]
 		forward_speed = flight_result["forward_speed"]
 		side_speed = flight_result["side_speed"]
@@ -98,7 +98,7 @@ static func simulate(params: Dictionary) -> Dictionary:
 		stability = clampf(stability * 0.992 + spin * 0.002 - absf(side_tilt) * 0.001, 0.02, 1.6)
 		current_side_tilt_deg = _adjust_side_tilt_on_bounce(current_side_tilt_deg)
 		side_tilt = deg_to_rad(current_side_tilt_deg)
-		height = 0.0
+		position.y = 0.0
 
 		if forward_speed < MIN_SKIP_SPEED:
 			final_reason = "speed_lost"
@@ -120,6 +120,9 @@ static func _calculate_speed(throw_power: float, weight: float) -> float:
 	var safe_weight := clampf(weight, 0.35, 10.0)
 	return maxf(0.1, throw_power * 10.0 / sqrt(safe_weight))
 
+static func _height_at_time(start_height: float, vertical_speed: float, time: float) -> float:
+	return start_height + vertical_speed * time - 0.5 * GRAVITY * time * time
+
 static func _time_to_water(height: float, vertical_speed: float) -> float:
 	var discriminant := vertical_speed * vertical_speed + 2.0 * GRAVITY * height
 	return maxf(0.0, (vertical_speed + sqrt(discriminant)) / GRAVITY)
@@ -128,11 +131,11 @@ static func _get_air_brake_rate(weight: float) -> float:
 	var lightness := clampf((5.0 - weight) / 4.5, 0.0, 1.0)
 	return pow(lightness, 2.2) * 1.35
 
-static func _append_flight_samples(path: Array[Vector2], start_position: Vector2, forward_speed: float, side_speed: float, start_side_tilt_deg: float, end_side_tilt_deg: float, flight_time: float, air_brake_rate: float) -> Dictionary:
+static func _append_flight_samples(path: Array[Vector3], start_position: Vector3, vertical_speed: float, forward_speed: float, side_speed: float, start_side_tilt_deg: float, end_side_tilt_deg: float, flight_time: float, air_brake_rate: float) -> Dictionary:
 	var end_position := start_position
 	var end_forward_speed := forward_speed
 	var end_side_speed := side_speed
-	# Interpret the two components as a direction and a speed magnitude
+	var flight_start_height := start_position.y
 	var end_speed := sqrt(end_forward_speed * end_forward_speed + end_side_speed * end_side_speed)
 	var angle := atan2(end_side_speed, end_forward_speed)
 	var step_time := 1.0 / FPS
@@ -143,19 +146,24 @@ static func _append_flight_samples(path: Array[Vector2], start_position: Vector2
 		var t := elapsed_time / flight_time
 		var side_tilt_deg := lerpf(start_side_tilt_deg, end_side_tilt_deg, t)
 		var lateral_acceleration := end_speed * sin(deg_to_rad(side_tilt_deg)) * 0.18
-		# Convert lateral acceleration to angular change (radians) for the velocity vector
 		var delta_angle := 0.0
 		if end_speed > 0.0001:
 			delta_angle = (lateral_acceleration / end_speed) * current_step
 		angle += delta_angle
 		var dir := Vector2(cos(angle), sin(angle))
-		end_position += dir * end_speed * current_step
+		end_position.x += dir.x * end_speed * current_step
+		end_position.z += dir.y * end_speed * current_step
 		end_speed *= 1.0 - clampf(air_brake_rate * elapsed_time / 5, 0.0, 0.72)
-	# update components to preserve existing return shape
 		end_forward_speed = end_speed * cos(angle)
 		end_side_speed = end_speed * sin(angle)
-		path.append(end_position)
 		elapsed_time += current_step
+		var sample_time := minf(elapsed_time, flight_time)
+		end_position.y = maxf(0.0, _height_at_time(flight_start_height, vertical_speed, sample_time))
+		path.append(end_position)
+
+	end_position.y = 0.0
+	if path.is_empty() or path.back().distance_squared_to(end_position) > 0.0001:
+		path.append(end_position)
 
 	return {
 		"position": end_position,

@@ -1,0 +1,8 @@
+[gd_resource type="ProceduralSkyMaterial" format=3 uid="uid://bqx8sky2horizon"]
+
+[resource]
+sky_top_color = Color(1, 0.95, 0.35, 1)
+sky_horizon_color = Color(1, 0.88, 0.15, 1)
+sky_curve = 0.08
+ground_bottom_color = Color(0.95, 0.82, 0.2, 1)
+ground_horizon_color = Color(1, 0.92, 0.25, 1)
